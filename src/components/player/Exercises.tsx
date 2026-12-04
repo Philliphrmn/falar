@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Exercise } from "@/lib/exercises";
 import { checkAnswer, normalize, similarity } from "@/lib/answer";
-import { canRecognize, canRecord, canSpeak, listen, speak, startRecording } from "@/lib/speech";
+import { canRecognize, canRecord, canSpeak, listen, microphoneErrorText, speak, startRecording } from "@/lib/speech";
 import type { ItemResult } from "@/lib/data";
 import { IconMic, IconSpeaker, IconTurtle } from "../icons";
 import { PERSONS, PERSONS_DE } from "@/content";
@@ -632,14 +632,7 @@ function RecognizeSpeak({ ex, locked, complete, skipSpeaking }: ExerciseProps<"s
       }
     } catch (e) {
       setState("error");
-      const msg = e instanceof Error ? e.message : "";
-      setErrorText(
-        msg === "not-allowed"
-          ? "Kein Zugriff auf das Mikrofon – bitte in den Browser-Einstellungen erlauben."
-          : msg === "no-microphone"
-            ? "Kein Mikrofon gefunden."
-            : "Die Spracherkennung hat nicht funktioniert. Versuch es noch einmal.",
-      );
+      setErrorText(microphoneErrorText(e, "Die Spracherkennung hat nicht funktioniert. Versuch es noch einmal."));
     }
   }
 

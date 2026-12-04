@@ -273,13 +273,10 @@ export function listen(opts: { onProcessing?: () => void } = {}): { promise: Pro
   const promise = (async () => {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-      });
+      stream = await openMicrophone();
     } catch (e) {
       void ctx.close();
-      const name = e instanceof DOMException ? e.name : "";
-      throw new Error(name === "NotAllowedError" || name === "SecurityError" ? "not-allowed" : "no-microphone");
+      throw e;
     }
 
     const chunks: Float32Array[] = [];
@@ -337,6 +334,42 @@ export function listen(opts: { onProcessing?: () => void } = {}): { promise: Pro
   })();
 
   return { promise, stop };
+}
+
+/**
+ * Öffnet das Mikrofon. Manche Geräte (v. a. iPhone, auch als Web-App vom Home-Bildschirm)
+ * lehnen die Wunsch-Einstellungen ab – dann ein zweiter Versuch ganz ohne Vorgaben.
+ * Fehler: „not-allowed“ (Zugriff verweigert) oder „no-microphone:<Fehlername>“.
+ */
+async function openMicrophone(): Promise<MediaStream> {
+  const isDenied = (name: string) => name === "NotAllowedError" || name === "SecurityError";
+  const nameOf = (e: unknown) => (e instanceof Error ? e.name : String(e));
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
+  } catch (first) {
+    if (isDenied(nameOf(first))) throw new Error("not-allowed");
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (second) {
+      const name = nameOf(second);
+      throw new Error(isDenied(name) ? "not-allowed" : `no-microphone:${name}`);
+    }
+  }
+}
+
+/** Verständliche Meldung zu einem Fehler aus listen() */
+export function microphoneErrorText(e: unknown, fallback: string): string {
+  const msg = e instanceof Error ? e.message : "";
+  if (msg === "not-allowed") {
+    return "Kein Zugriff auf das Mikrofon – bitte in den Einstellungen erlauben (iPhone: Einstellungen → Apps → Safari → Mikrofon).";
+  }
+  if (msg.startsWith("no-microphone")) {
+    const code = msg.split(":")[1];
+    return `Das Mikrofon ließ sich nicht öffnen${code ? ` (${code})` : ""}. Schließ andere Apps, die das Mikrofon nutzen, und versuch es noch einmal.`;
+  }
+  return fallback;
 }
 
 /** Fügt die Blöcke zusammen, rechnet auf 16 kHz herunter und verpackt sie als 16-bit-WAV. */

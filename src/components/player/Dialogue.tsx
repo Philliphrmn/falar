@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DialogueLine } from "@/content";
 import { checkAnswer, similarity } from "@/lib/answer";
-import { canRecord, canSpeak, listen, speak, speakAsync, startRecording, stopSpeaking } from "@/lib/speech";
+import { canRecord, canSpeak, listen, microphoneErrorText, speak, speakAsync, startRecording, stopSpeaking } from "@/lib/speech";
 import { IconCheck, IconClose, IconMic, IconSpeaker } from "../icons";
 import { AccentInput, AudioButtons, Options, Title, type ExerciseProps } from "./Exercises";
 
@@ -275,9 +275,7 @@ function MyTurn({
       setListening(false);
       setProcessing(false);
       setFeedback(
-        e instanceof Error && e.message === "not-allowed"
-          ? "Kein Zugriff auf das Mikrofon – du kannst auch tippen."
-          : "Die Spracherkennung hat nicht funktioniert – du kannst auch tippen.",
+        microphoneErrorText(e, "Die Spracherkennung hat nicht funktioniert.") + " Du kannst auch tippen.",
       );
     }
   }
